@@ -175,7 +175,12 @@ export function verifyPassword(password: string, hashedPassword: string): boolea
   return bcrypt.compareSync(password, hashedPassword);
 }
 
-export function updateUserPoints(userId: number, pointsChange: number) {
+export function updateUserPoints(userId: number, newPoints: number) {
+  const stmt = db.prepare('UPDATE users SET points = ? WHERE id = ?');
+  stmt.run(newPoints, userId);
+}
+
+export function addUserPoints(userId: number, pointsChange: number) {
   const stmt = db.prepare('UPDATE users SET points = points + ? WHERE id = ?');
   stmt.run(pointsChange, userId);
 }
@@ -252,6 +257,126 @@ export function completeTask(taskId: number, photoProofUrl?: string) {
     WHERE id = ?
   `);
   stmt.run(photoProofUrl, taskId);
+}
+
+// Habit functions
+export function createHabit(data: {
+  title: string;
+  description?: string;
+  points_penalty: number;
+  created_by: number;
+  assigned_to: number;
+  partnership_id: number;
+}) {
+  const stmt = db.prepare(`
+    INSERT INTO habits (title, description, points_penalty, created_by, assigned_to, partnership_id)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+  const result = stmt.run(
+    data.title,
+    data.description,
+    data.points_penalty,
+    data.created_by,
+    data.assigned_to,
+    data.partnership_id
+  );
+  return result.lastInsertRowid;
+}
+
+export function getHabits(userId: number) {
+  const stmt = db.prepare(`
+    SELECT * FROM habits
+    WHERE (assigned_to = ? OR created_by = ?) AND is_active = 1
+    ORDER BY created_at DESC
+  `);
+  return stmt.all(userId, userId);
+}
+
+export function getHabitById(id: number) {
+  const stmt = db.prepare('SELECT * FROM habits WHERE id = ?');
+  return stmt.get(id);
+}
+
+export function createHabitViolation(habitId: number, violatedBy: number, markedBy: number, pointsDeducted: number, notes?: string) {
+  const stmt = db.prepare(`
+    INSERT INTO habit_violations (habit_id, violated_by, marked_by, points_deducted, notes)
+    VALUES (?, ?, ?, ?, ?)
+  `);
+  const result = stmt.run(habitId, violatedBy, markedBy, pointsDeducted, notes);
+  return result.lastInsertRowid;
+}
+
+// Reward functions
+export function createReward(data: {
+  title: string;
+  description?: string;
+  points_cost: number;
+  user_id: number;
+}) {
+  const stmt = db.prepare(`
+    INSERT INTO rewards (title, description, points_cost, user_id)
+    VALUES (?, ?, ?, ?)
+  `);
+  const result = stmt.run(
+    data.title,
+    data.description,
+    data.points_cost,
+    data.user_id
+  );
+  return result.lastInsertRowid;
+}
+
+export function getRewards(userId: number) {
+  const stmt = db.prepare(`
+    SELECT * FROM rewards
+    WHERE user_id = ? AND is_available = 1
+    ORDER BY created_at DESC
+  `);
+  return stmt.all(userId);
+}
+
+export function purchaseReward(rewardId: number, userId: number, pointsSpent: number) {
+  const stmt = db.prepare(`
+    INSERT INTO reward_purchases (reward_id, user_id, points_spent)
+    VALUES (?, ?, ?)
+  `);
+  const result = stmt.run(rewardId, userId, pointsSpent);
+  return result.lastInsertRowid;
+}
+
+export function getRewardById(id: number) {
+  const stmt = db.prepare('SELECT * FROM rewards WHERE id = ?');
+  return stmt.get(id);
+}
+
+export function getRewardPurchases(userId: number) {
+  const stmt = db.prepare(`
+    SELECT rp.*, r.title, r.description
+    FROM reward_purchases rp
+    JOIN rewards r ON rp.reward_id = r.id
+    WHERE rp.user_id = ?
+    ORDER BY rp.purchased_at DESC
+  `);
+  return stmt.all(userId);
+}
+
+// Message functions
+export function createMessage(partnershipId: number, senderId: number, content: string) {
+  const stmt = db.prepare(`
+    INSERT INTO messages (partnership_id, sender_id, content)
+    VALUES (?, ?, ?)
+  `);
+  const result = stmt.run(partnershipId, senderId, content);
+  return result.lastInsertRowid;
+}
+
+export function getMessages(partnershipId: number) {
+  const stmt = db.prepare(`
+    SELECT * FROM messages
+    WHERE partnership_id = ?
+    ORDER BY created_at ASC
+  `);
+  return stmt.all(partnershipId);
 }
 
 export default db;

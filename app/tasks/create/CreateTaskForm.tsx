@@ -69,15 +69,16 @@ export default function CreateTaskForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <div className="p-3 bg-red-100 border border-red-400 text-red-700 rounded">
-          {error}
+        <div className="alert alert-error">
+          <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>{error}</span>
         </div>
       )}
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Assign to
-        </label>
+        <label>Assign to</label>
         <select
           value={selectedPartner?.partnerId || ""}
           onChange={(e) => {
@@ -87,7 +88,6 @@ export default function CreateTaskForm({
             setSelectedPartner(partner || null);
           }}
           required
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
         >
           <option value="">-- Select a partner --</option>
           {partners.map((partner) => (
@@ -99,69 +99,57 @@ export default function CreateTaskForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Task Title
-        </label>
+        <label>Task Title</label>
         <input
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           required
           placeholder="e.g., Clean your room"
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
         />
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Description (optional)
-        </label>
+        <label>Description (optional)</label>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
           placeholder="Add more details..."
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
         />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Points
-          </label>
+          <label>Points</label>
           <input
             type="number"
             value={points}
             onChange={(e) => setPoints(Number(e.target.value))}
             min={1}
             required
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Deadline (optional)
-          </label>
+          <label>Deadline (optional)</label>
           <input
             type="date"
             value={deadline}
             onChange={(e) => setDeadline(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
           />
         </div>
       </div>
 
-      <div className="flex items-center">
+      <div className="flex items-center gap-3">
         <input
           type="checkbox"
           id="requiresPhoto"
           checked={requiresPhoto}
           onChange={(e) => setRequiresPhoto(e.target.checked)}
-          className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+          className="h-4 w-4 text-primary-600 focus:ring-primary-500 bg-neutral-900 border-neutral-700 rounded"
         />
-        <label htmlFor="requiresPhoto" className="ml-2 text-sm text-gray-700">
+        <label htmlFor="requiresPhoto" className="mb-0 text-sm text-neutral-400">
           Require photo proof (coming soon)
         </label>
       </div>
@@ -169,7 +157,7 @@ export default function CreateTaskForm({
       <button
         type="submit"
         disabled={loading || !selectedPartner}
-        className="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+        className="btn btn-primary w-full"
       >
         {loading ? "Creating..." : "Create Task"}
       </button>

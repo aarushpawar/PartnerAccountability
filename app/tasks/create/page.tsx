@@ -15,16 +15,24 @@ export default async function CreateTaskPage() {
 
   if (partnerships.length === 0) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="max-w-md bg-white p-8 rounded-lg shadow">
-          <h2 className="text-2xl font-bold mb-4">No Partners Yet</h2>
-          <p className="text-gray-600 mb-6">
+      <div className="min-h-screen bg-neutral-950 flex items-center justify-center px-4">
+        <div className="max-w-md card p-8 text-center">
+          <div className="w-16 h-16 bg-primary-600/20 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg className="w-8 h-8 text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          </div>
+          <h2 className="text-2xl font-bold mb-4 text-neutral-100">No Partners Yet</h2>
+          <p className="text-neutral-400 mb-6">
             You need to add a partner before you can create tasks.
           </p>
           <Link
             href="/partners"
-            className="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 inline-block"
+            className="btn btn-primary inline-flex items-center gap-2"
           >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
             Add a Partner
           </Link>
         </div>
@@ -38,16 +46,23 @@ export default async function CreateTaskPage() {
   });
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white shadow-sm border-b">
+    <div className="min-h-screen bg-neutral-950">
+      <nav className="bg-neutral-900/80 backdrop-blur-xl border-b border-neutral-800 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <Link href="/dashboard" className="text-2xl font-bold text-purple-600">
-              Partner Accountability
+            <Link href="/dashboard" className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-primary-600 to-primary-500 rounded-xl flex items-center justify-center shadow-lg shadow-primary-500/20">
+                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+              <span className="text-xl font-bold bg-gradient-to-r from-primary-400 to-primary-300 bg-clip-text text-transparent">
+                Accountability
+              </span>
             </Link>
             <div className="flex items-center gap-4">
-              <span className="text-gray-600">{session.username}</span>
-              <span className="text-purple-600 font-bold">{session.points} pts</span>
+              <span className="text-neutral-400">{session.username}</span>
+              <span className="text-primary-400 font-bold">{session.points} pts</span>
             </div>
           </div>
         </div>
@@ -57,14 +72,17 @@ export default async function CreateTaskPage() {
         <div className="mb-8">
           <Link
             href="/tasks"
-            className="text-purple-600 hover:text-purple-700 mb-4 inline-block"
+            className="text-primary-400 hover:text-primary-300 mb-4 inline-flex items-center gap-2 transition-colors group"
           >
-            ← Back to Tasks
+            <svg className="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            Back to Tasks
           </Link>
-          <h1 className="text-3xl font-bold text-gray-900">Create Task</h1>
+          <h1 className="text-3xl font-bold text-neutral-100">Create Task</h1>
         </div>
 
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="card p-6">
           <CreateTaskForm partners={partners} currentUserId={session.id} />
         </div>
       </div>

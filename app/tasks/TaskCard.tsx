@@ -48,43 +48,46 @@ export default function TaskCard({
 
   return (
     <div
-      className={`bg-white p-6 rounded-lg shadow ${
-        isCompleted ? "opacity-75" : ""
-      }`}
+      className={`card p-5 ${
+        isCompleted ? "opacity-50" : ""
+      } transition-all`}
     >
-      <div className="flex justify-between items-start mb-3">
-        <h3 className="text-lg font-semibold text-gray-900">{task.title}</h3>
-        <span className="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-semibold">
-          {task.points} pts
+      <div className="flex justify-between items-start mb-2">
+        <h3 className="text-base font-semibold text-neutral-200">{task.title}</h3>
+        <span className="badge badge-primary text-xs">
+          +{task.points}
         </span>
       </div>
 
       {task.description && (
-        <p className="text-gray-600 mb-3">{task.description}</p>
+        <p className="text-neutral-500 mb-3 text-sm">{task.description}</p>
       )}
 
-      <div className="text-sm text-gray-500 mb-3">
-        {isMyTask ? `Assigned by: ${creatorName}` : `Assigned to: ${creatorName}`}
+      <div className="text-xs text-neutral-600 mb-3">
+        {isMyTask ? `From ${creatorName}` : `For ${creatorName}`}
       </div>
 
       {task.deadline && (
         <div
-          className={`text-sm mb-3 ${
-            isOverdue ? "text-red-600 font-semibold" : "text-gray-500"
+          className={`text-xs mb-3 ${
+            isOverdue ? "text-accent-400 font-medium" : "text-neutral-600"
           }`}
         >
-          Deadline: {new Date(task.deadline).toLocaleDateString()}
-          {isOverdue && " (Overdue!)"}
+          {isOverdue && "⚠ "}
+          {new Date(task.deadline).toLocaleDateString()}
+          {isOverdue && " - overdue"}
         </div>
       )}
 
       {isCompleted ? (
-        <div className="flex items-center gap-2 text-green-600">
-          <span>✓</span>
-          <span className="font-semibold">Completed</span>
+        <div className="flex items-center gap-2 text-secondary-400 text-sm">
+          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+          </svg>
+          <span className="font-medium">Completed</span>
           {task.completed_at && (
-            <span className="text-sm text-gray-500">
-              on {new Date(task.completed_at).toLocaleDateString()}
+            <span className="text-neutral-600 text-xs">
+              {new Date(task.completed_at).toLocaleDateString()}
             </span>
           )}
         </div>
@@ -92,12 +95,12 @@ export default function TaskCard({
         <button
           onClick={handleComplete}
           disabled={loading}
-          className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50"
+          className="btn btn-secondary w-full text-sm"
         >
           {loading ? "Completing..." : "Mark Complete"}
         </button>
       ) : (
-        <div className="text-sm text-gray-500 italic">Waiting for completion</div>
+        <div className="text-xs text-neutral-600">Waiting for {creatorName}</div>
       )}
     </div>
   );

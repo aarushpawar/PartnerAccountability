@@ -61,24 +61,24 @@ export default function AddPartnerForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div className="p-3 bg-red-100 border border-red-400 text-red-700 rounded">
-          {error}
+        <div className="alert alert-error">
+          <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>{error}</span>
         </div>
       )}
 
       <div>
-        <label className="block text-sm font-medium text-gray-900 mb-2">
-          Enter partner's username
-        </label>
+        <label>Partner's username</label>
         <input
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           required
           placeholder="e.g., johndoe"
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-gray-900 placeholder:text-gray-500"
         />
-        <p className="text-xs text-gray-600 mt-1">
+        <p className="text-xs text-neutral-500 mt-2">
           Ask your partner for their username
         </p>
       </div>
@@ -86,7 +86,7 @@ export default function AddPartnerForm({
       <button
         type="submit"
         disabled={loading || !username.trim()}
-        className="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed font-semibold"
+        className="btn btn-primary"
       >
         {loading ? "Adding..." : "Add Partner"}
       </button>

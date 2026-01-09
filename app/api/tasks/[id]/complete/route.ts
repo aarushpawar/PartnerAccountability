@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { completeTask, getTaskById, updateUserPoints } from '@/lib/db';
+import { completeTask, getTaskById, addUserPoints } from '@/lib/db';
 import { getSession } from '@/lib/auth';
 
 export async function POST(
@@ -31,8 +31,19 @@ export async function POST(
       );
     }
 
-    completeTask(taskId);
-    updateUserPoints(session.id, task.points);
+    const body = await request.json();
+    const { photoProof } = body;
+
+    // If task requires photo and no photo provided, return error
+    if (task.requires_photo && !photoProof) {
+      return NextResponse.json(
+        { error: 'Photo proof is required for this task' },
+        { status: 400 }
+      );
+    }
+
+    completeTask(taskId, photoProof);
+    addUserPoints(session.id, task.points);
 
     return NextResponse.json({ success: true });
   } catch (error) {
