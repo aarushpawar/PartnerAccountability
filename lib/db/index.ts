@@ -375,6 +375,11 @@ export function getPartnershipBetweenUsers(userId1: number, userId2: number): Pa
   return stmt.get(userId1, userId2, userId2, userId1) as Partnership | undefined;
 }
 
+export function deletePartnership(partnershipId: number) {
+  const stmt = db.prepare('DELETE FROM partnerships WHERE id = ?');
+  stmt.run(partnershipId);
+}
+
 // ==================== PARTNERSHIP POINTS FUNCTIONS ====================
 
 export function initializePartnershipPoints(partnershipId: number, userId1: number, userId2: number) {
