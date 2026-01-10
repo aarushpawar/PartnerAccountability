@@ -22,13 +22,11 @@ export default function CreateHabitForm({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [pointsPenalty, setPointsPenalty] = useState(5);
-  const [selectedPartner, setSelectedPartner] = useState<Partner | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedPartner) return;
 
     setLoading(true);
     setError("");
@@ -41,9 +39,6 @@ export default function CreateHabitForm({
           title,
           description,
           points_penalty: pointsPenalty,
-          created_by: currentUserId,
-          assigned_to: selectedPartner.partnerId,
-          partnership_id: selectedPartner.partnershipId,
         }),
       });
 
@@ -73,25 +68,8 @@ export default function CreateHabitForm({
         </div>
       )}
 
-      <div>
-        <label>Assign to</label>
-        <select
-          value={selectedPartner?.partnerId || ""}
-          onChange={(e) => {
-            const partner = partners.find(
-              (p) => p.partnerId === Number(e.target.value)
-            );
-            setSelectedPartner(partner || null);
-          }}
-          required
-        >
-          <option value="">-- Select a partner --</option>
-          {partners.map((partner) => (
-            <option key={partner.partnerId} value={partner.partnerId}>
-              {partner.user.username}
-            </option>
-          ))}
-        </select>
+      <div className="p-4 rounded-lg bg-primary-500/10 border border-primary-500/20 text-primary-200 text-sm">
+        <p>💡 You're creating a habit for yourself. All your partners will be able to monitor and mark violations.</p>
       </div>
 
       <div>
@@ -128,7 +106,7 @@ export default function CreateHabitForm({
 
       <button
         type="submit"
-        disabled={loading || !selectedPartner}
+        disabled={loading}
         className="btn btn-primary w-full"
       >
         {loading ? "Creating..." : "Create Habit"}
