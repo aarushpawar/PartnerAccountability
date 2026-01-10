@@ -75,6 +75,8 @@ export default function DashboardClient({
   const handleTaskComplete = async (taskId: number) => {
     const response = await fetch(`/api/tasks/${taskId}/complete`, {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
     });
 
     if (response.ok) {

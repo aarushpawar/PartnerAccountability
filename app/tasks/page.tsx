@@ -32,7 +32,14 @@ export default async function TasksPage() {
             </Link>
             <div className="flex items-center gap-4">
               <span className="text-neutral-400">{session.username}</span>
-              <span className="text-primary-400 font-bold">{session.points} pts</span>
+              <form action="/api/auth/logout" method="POST">
+                <button
+                  type="submit"
+                  className="text-sm text-neutral-400 hover:text-neutral-200 font-medium transition-colors"
+                >
+                  Logout
+                </button>
+              </form>
             </div>
           </div>
         </div>

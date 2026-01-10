@@ -19,7 +19,14 @@ export default async function MessagesPage() {
             </Link>
             <div className="flex items-center gap-4">
               <span className="text-gray-600">{session.username}</span>
-              <span className="text-purple-600 font-bold">{session.points} pts</span>
+              <form action="/api/auth/logout" method="POST">
+                <button
+                  type="submit"
+                  className="text-sm text-gray-600 hover:text-gray-800 font-medium transition-colors"
+                >
+                  Logout
+                </button>
+              </form>
             </div>
           </div>
         </div>

@@ -30,13 +30,19 @@ export default function TaskCard({
     try {
       const response = await fetch(`/api/tasks/${task.id}/complete`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
       });
 
       if (response.ok) {
         router.refresh();
+      } else {
+        const data = await response.json();
+        alert(data.error || "Failed to complete task");
       }
     } catch (err) {
       console.error(err);
+      alert("An error occurred");
     } finally {
       setLoading(false);
     }
