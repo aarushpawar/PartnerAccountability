@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getHabitById, createHabitViolation, updateUserPoints } from '@/lib/db';
+import { getHabitById, createHabitViolation, getPartnershipPoints, setPartnershipPoints, getPartnershipBetweenUsers, createNotification, createActivityLog } from '@/lib/db';
 import { getSession } from '@/lib/auth';
 
 export async function POST(
@@ -14,29 +14,63 @@ export async function POST(
 
     const { id } = await params;
     const habitId = parseInt(id);
-    const { notes } = await request.json();
+    const { notes, partnershipId } = await request.json();
 
-    const habit = getHabitById(habitId) as any;
+    if (!partnershipId) {
+      return NextResponse.json({ error: 'Partnership ID required' }, { status: 400 });
+    }
+
+    const habit = getHabitById(habitId);
     if (!habit) {
       return NextResponse.json({ error: 'Habit not found' }, { status: 404 });
     }
 
-    // Only the creator can mark violations
-    if (habit.created_by !== session.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Verify the marker is a partner of the habit owner
+    const partnership = getPartnershipBetweenUsers(session.id, habit.user_id);
+    if (!partnership || partnership.status !== 'accepted') {
+      return NextResponse.json({ error: 'Not partners with habit owner' }, { status: 403 });
+    }
+
+    if (partnership.id !== partnershipId) {
+      return NextResponse.json({ error: 'Partnership mismatch' }, { status: 400 });
     }
 
     // Create violation record
     createHabitViolation(
       habitId,
-      habit.assigned_to,
-      session.id,
+      habit.user_id,  // violated_by is the habit owner
+      session.id,     // marked_by is current user (partner)
+      partnershipId,
       habit.points_penalty,
       notes
     );
 
-    // Deduct points from the person who violated
-    updateUserPoints(habit.assigned_to, -habit.points_penalty);
+    // Deduct points from habit owner's balance in this partnership
+    const currentPoints = getPartnershipPoints(partnershipId, habit.user_id);
+    const newPoints = Math.max(0, currentPoints - habit.points_penalty);
+    setPartnershipPoints(partnershipId, habit.user_id, newPoints);
+
+    // Create activity log entry
+    createActivityLog({
+      user_id: habit.user_id,
+      partnership_id: partnershipId,
+      activity_type: 'habit_violation',
+      points_change: -habit.points_penalty,
+      related_id: habitId,
+      related_type: 'habit',
+      description: `Violated "${habit.title}"`
+    });
+
+    // Create notification for habit owner
+    createNotification({
+      user_id: habit.user_id,
+      type: 'habit_violation',
+      title: 'Habit Violation',
+      message: `${session.username} marked a violation for "${habit.title}" (-${habit.points_penalty} points)`,
+      related_id: habitId,
+      related_type: 'habit',
+      action_url: '/habits'
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

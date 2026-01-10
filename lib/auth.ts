@@ -18,7 +18,6 @@ export async function getSession() {
     id: user.id,
     username: user.username,
     email: user.email,
-    points: user.points,
   };
 }
 

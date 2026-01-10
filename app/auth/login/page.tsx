@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -10,6 +10,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Load saved email from localStorage on mount
+  useEffect(() => {
+    const savedEmail = localStorage.getItem("login_email");
+    if (savedEmail) {
+      setEmail(savedEmail);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,12 +39,24 @@ export default function LoginPage() {
         return;
       }
 
+      // Clear all form state from localStorage on successful login
+      localStorage.removeItem("login_email");
+      localStorage.removeItem("signup_email");
+      localStorage.removeItem("signup_username");
+
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
       setError("An error occurred. Please try again.");
       setLoading(false);
     }
+  };
+
+  // Save email to localStorage on change
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setEmail(value);
+    localStorage.setItem("login_email", value);
   };
 
   return (
@@ -81,7 +101,7 @@ export default function LoginPage() {
               id="email"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={handleEmailChange}
               required
               autoComplete="email"
               placeholder="you@example.com"
