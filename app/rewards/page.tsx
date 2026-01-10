@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import {
-  getUserRewards,
+  getRewards,
   getPartnerships,
   getUserById,
   getAllUserPartnershipPoints,
@@ -17,7 +17,7 @@ export default async function RewardsPage() {
   }
 
   // Get user's own rewards (that partners can redeem)
-  const myRewards = getUserRewards(session.id);
+  const myRewards = getRewards(session.id);
 
   // Get all partnerships
   const partnerships = getPartnerships(session.id);
@@ -39,7 +39,7 @@ export default async function RewardsPage() {
       const isUser1 = partnership.user_id_1 === session.id;
       const partnerId = isUser1 ? partnership.user_id_2 : partnership.user_id_1;
       const partner = getUserById(partnerId);
-      const rewards = getUserRewards(partnerId);
+      const rewards = getRewards(partnerId);
       const points =
         partnershipPoints.find((p) => p.partnership_id === partnership.id)
           ?.points || 0;
