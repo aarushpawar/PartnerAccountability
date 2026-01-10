@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createPartnership, getPartnershipBetweenUsers } from '@/lib/db';
+import { createPartnership, getPartnershipBetweenUsers, getUserById, createNotification } from '@/lib/db';
 import { getSession } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
@@ -30,7 +30,23 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Create as pending
     const partnershipId = createPartnership(userId1, userId2);
+
+    // Determine recipient (user_id_2 is the one receiving the request)
+    const recipientId = userId2;
+    const requester = getUserById(userId1);
+
+    // Create notification for recipient
+    createNotification({
+      user_id: recipientId,
+      type: 'partnership_request',
+      title: 'New Partnership Request',
+      message: `${requester?.username || 'Someone'} wants to partner with you`,
+      related_id: partnershipId as number,
+      related_type: 'partnership',
+      action_url: '/notifications'
+    });
 
     return NextResponse.json({ id: partnershipId });
   } catch (error) {

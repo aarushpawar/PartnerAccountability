@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { completeTask, getTaskById, addUserPoints } from '@/lib/db';
+import { completeTask, getTaskById, addPartnershipPoints, createNotification, createActivityLog, getUserById } from '@/lib/db';
 import { getSession } from '@/lib/auth';
 
 export async function POST(
@@ -42,8 +42,36 @@ export async function POST(
       );
     }
 
+    // Complete task
     completeTask(taskId, photoProof);
-    addUserPoints(session.id, task.points);
+
+    // Add points to partnership balance
+    addPartnershipPoints(task.partnership_id, session.id, task.points);
+
+    // Create activity log entry
+    createActivityLog({
+      user_id: session.id,
+      partnership_id: task.partnership_id,
+      activity_type: 'task_completed',
+      points_change: task.points,
+      related_id: taskId,
+      related_type: 'task',
+      description: `Completed "${task.title}"`
+    });
+
+    // Create notification for task creator
+    const taskCreator = getUserById(task.created_by);
+    if (taskCreator) {
+      createNotification({
+        user_id: task.created_by,
+        type: 'task_completed',
+        title: 'Task Completed',
+        message: `${session.username} completed "${task.title}" and earned ${task.points} points`,
+        related_id: taskId,
+        related_type: 'task',
+        action_url: '/tasks'
+      });
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {
