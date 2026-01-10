@@ -1,22 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserByEmail, verifyPassword } from '@/lib/db';
+import { getUserByEmail, getUserByUsername, verifyPassword } from '@/lib/db';
 import { setSession } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, password } = await request.json();
+    const { identifier, email, password } = await request.json();
 
-    if (!email || !password) {
+    // Support both old 'email' param and new 'identifier' param for backwards compatibility
+    const loginIdentifier = identifier || email;
+
+    if (!loginIdentifier || !password) {
       return NextResponse.json(
-        { error: 'Email and password are required' },
+        { error: 'Email/username and password are required' },
         { status: 400 }
       );
     }
 
-    const user = getUserByEmail(email);
+    // Try to find user by email first, then by username
+    let user = getUserByEmail(loginIdentifier);
+    if (!user) {
+      user = getUserByUsername(loginIdentifier);
+    }
+
     if (!user) {
       return NextResponse.json(
-        { error: 'Invalid email or password' },
+        { error: 'Invalid email/username or password' },
         { status: 401 }
       );
     }
@@ -24,7 +32,7 @@ export async function POST(request: NextRequest) {
     const isValidPassword = verifyPassword(password, user.password);
     if (!isValidPassword) {
       return NextResponse.json(
-        { error: 'Invalid email or password' },
+        { error: 'Invalid email/username or password' },
         { status: 401 }
       );
     }

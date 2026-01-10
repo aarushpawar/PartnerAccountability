@@ -6,16 +6,16 @@ import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Load saved email from localStorage on mount
+  // Load saved identifier from localStorage on mount
   useEffect(() => {
-    const savedEmail = localStorage.getItem("login_email");
-    if (savedEmail) {
-      setEmail(savedEmail);
+    const savedIdentifier = localStorage.getItem("login_identifier");
+    if (savedIdentifier) {
+      setIdentifier(savedIdentifier);
     }
   }, []);
 
@@ -28,7 +28,7 @@ export default function LoginPage() {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ identifier, password }),
       });
 
       const data = await response.json();
@@ -40,6 +40,7 @@ export default function LoginPage() {
       }
 
       // Clear all form state from localStorage on successful login
+      localStorage.removeItem("login_identifier");
       localStorage.removeItem("login_email");
       localStorage.removeItem("signup_email");
       localStorage.removeItem("signup_username");
@@ -52,11 +53,11 @@ export default function LoginPage() {
     }
   };
 
-  // Save email to localStorage on change
-  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Save identifier to localStorage on change
+  const handleIdentifierChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    setEmail(value);
-    localStorage.setItem("login_email", value);
+    setIdentifier(value);
+    localStorage.setItem("login_identifier", value);
   };
 
   return (
@@ -96,15 +97,15 @@ export default function LoginPage() {
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="email" className="text-sm">Email</label>
+            <label htmlFor="identifier" className="text-sm">Email or Username</label>
             <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={handleEmailChange}
+              id="identifier"
+              type="text"
+              value={identifier}
+              onChange={handleIdentifierChange}
               required
-              autoComplete="email"
-              placeholder="you@example.com"
+              autoComplete="username"
+              placeholder="you@example.com or username"
             />
           </div>
 
