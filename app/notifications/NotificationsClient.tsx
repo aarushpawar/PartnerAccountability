@@ -36,6 +36,7 @@ export default function NotificationsClient({
   const [notifications, setNotifications] = useState(initialNotifications);
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
   const [processingAction, setProcessingAction] = useState<number | null>(null);
+  const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
 
   const handleMarkAsRead = async (notificationId: number) => {
     const response = await fetch(`/api/notifications/${notificationId}/read`, {
@@ -55,9 +56,9 @@ export default function NotificationsClient({
   const handleAcceptPartnership = async (
     notificationId: number,
     partnershipId: number,
-    e: React.MouseEvent
+    e?: React.MouseEvent
   ) => {
-    e.stopPropagation();
+    e?.stopPropagation();
     setProcessingAction(notificationId);
 
     try {
@@ -66,8 +67,14 @@ export default function NotificationsClient({
       });
 
       if (response.ok) {
-        // Mark notification as read and remove from list
-        await handleMarkAsRead(notificationId);
+        // Remove notification from list immediately
+        setNotifications((prev) =>
+          prev.filter((n) => n.id !== notificationId)
+        );
+        if (!notifications.find((n) => n.id === notificationId)?.is_read) {
+          setUnreadCount((prev) => Math.max(0, prev - 1));
+        }
+        setSelectedNotification(null);
         router.refresh();
       } else {
         const data = await response.json();
@@ -84,9 +91,9 @@ export default function NotificationsClient({
   const handleRejectPartnership = async (
     notificationId: number,
     partnershipId: number,
-    e: React.MouseEvent
+    e?: React.MouseEvent
   ) => {
-    e.stopPropagation();
+    e?.stopPropagation();
     setProcessingAction(notificationId);
 
     try {
@@ -95,11 +102,14 @@ export default function NotificationsClient({
       });
 
       if (response.ok) {
-        // Mark notification as read and remove from list
-        await handleMarkAsRead(notificationId);
+        // Remove notification from list immediately
         setNotifications((prev) =>
           prev.filter((n) => n.id !== notificationId)
         );
+        if (!notifications.find((n) => n.id === notificationId)?.is_read) {
+          setUnreadCount((prev) => Math.max(0, prev - 1));
+        }
+        setSelectedNotification(null);
       } else {
         const data = await response.json();
         alert(data.error || "Failed to reject partnership");
@@ -115,9 +125,9 @@ export default function NotificationsClient({
   const handleCancelRequest = async (
     notificationId: number,
     partnershipId: number,
-    e: React.MouseEvent
+    e?: React.MouseEvent
   ) => {
-    e.stopPropagation();
+    e?.stopPropagation();
     setProcessingAction(notificationId);
 
     try {
@@ -126,13 +136,14 @@ export default function NotificationsClient({
       });
 
       if (response.ok) {
-        // Remove notification from list
+        // Remove notification from list immediately
         setNotifications((prev) =>
           prev.filter((n) => n.id !== notificationId)
         );
         if (!notifications.find((n) => n.id === notificationId)?.is_read) {
           setUnreadCount((prev) => Math.max(0, prev - 1));
         }
+        setSelectedNotification(null);
       } else {
         const data = await response.json();
         alert(data.error || "Failed to cancel request");
@@ -146,8 +157,9 @@ export default function NotificationsClient({
   };
 
   const handleNotificationClick = async (notification: Notification) => {
-    // Don't navigate if it's an actionable notification
+    // Open modal for actionable notifications
     if (notification.type === "partnership_request_incoming" || notification.type === "partnership_request_outgoing") {
+      setSelectedNotification(notification);
       if (!notification.is_read) {
         await handleMarkAsRead(notification.id);
       }
@@ -309,12 +321,13 @@ export default function NotificationsClient({
         ) : (
           <div className="space-y-2">
             {notifications.map((notification) => (
-              <div
+              <button
                 key={notification.id}
+                onClick={() => handleNotificationClick(notification)}
                 className={`w-full text-left p-4 rounded-lg border transition-colors ${
                   notification.is_read
-                    ? "bg-neutral-900/30 border-neutral-800/30"
-                    : "bg-primary-500/5 border-primary-500/20"
+                    ? "bg-neutral-900/30 border-neutral-800/30 hover:border-neutral-700/50"
+                    : "bg-primary-500/5 border-primary-500/20 hover:border-primary-500/30"
                 }`}
               >
                 <div className="flex items-start gap-4">
@@ -338,73 +351,167 @@ export default function NotificationsClient({
                       {notification.message}
                     </p>
                     <p className="text-xs text-neutral-600 mt-2">
-                      {formatDistanceToNow(new Date(notification.created_at), {
+                      {formatDistanceToNow(new Date(notification.created_at.replace(" ", "T") + "Z"), {
                         addSuffix: true,
                       })}
                     </p>
-
-                    {/* Action Buttons */}
-                    {notification.type === "partnership_request_incoming" &&
-                      notification.related_id && (
-                        <div className="flex gap-2 mt-3">
-                          <button
-                            onClick={(e) =>
-                              handleAcceptPartnership(
-                                notification.id,
-                                notification.related_id!,
-                                e
-                              )
-                            }
-                            disabled={processingAction === notification.id}
-                            className="btn btn-primary btn-sm"
-                          >
-                            {processingAction === notification.id
-                              ? "Accepting..."
-                              : "Accept"}
-                          </button>
-                          <button
-                            onClick={(e) =>
-                              handleRejectPartnership(
-                                notification.id,
-                                notification.related_id!,
-                                e
-                              )
-                            }
-                            disabled={processingAction === notification.id}
-                            className="btn btn-outline btn-sm"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      )}
-
-                    {notification.type === "partnership_request_outgoing" &&
-                      notification.related_id && (
-                        <div className="flex gap-2 mt-3">
-                          <button
-                            onClick={(e) =>
-                              handleCancelRequest(
-                                notification.id,
-                                notification.related_id!,
-                                e
-                              )
-                            }
-                            disabled={processingAction === notification.id}
-                            className="btn btn-outline btn-sm text-red-400 border-red-500/20 hover:bg-red-500/10"
-                          >
-                            {processingAction === notification.id
-                              ? "Canceling..."
-                              : "Cancel Request"}
-                          </button>
-                        </div>
-                      )}
                   </div>
+
+                  {/* Quick Action Icons */}
+                  {notification.type === "partnership_request_incoming" &&
+                    notification.related_id && (
+                      <div className="flex gap-1 flex-shrink-0">
+                        <button
+                          onClick={(e) =>
+                            handleAcceptPartnership(
+                              notification.id,
+                              notification.related_id!,
+                              e
+                            )
+                          }
+                          disabled={processingAction === notification.id}
+                          className="p-2 rounded-lg bg-green-500/10 hover:bg-green-500/20 border border-green-500/20 text-green-400 transition-colors disabled:opacity-50"
+                          title="Accept"
+                        >
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                        </button>
+                        <button
+                          onClick={(e) =>
+                            handleRejectPartnership(
+                              notification.id,
+                              notification.related_id!,
+                              e
+                            )
+                          }
+                          disabled={processingAction === notification.id}
+                          className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 transition-colors disabled:opacity-50"
+                          title="Reject"
+                        >
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </button>
+                      </div>
+                    )}
+
+                  {notification.type === "partnership_request_outgoing" &&
+                    notification.related_id && (
+                      <button
+                        onClick={(e) =>
+                          handleCancelRequest(
+                            notification.id,
+                            notification.related_id!,
+                            e
+                          )
+                        }
+                        disabled={processingAction === notification.id}
+                        className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 transition-colors disabled:opacity-50 flex-shrink-0"
+                        title="Cancel Request"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    )}
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         )}
       </div>
+
+      {/* Notification Detail Modal */}
+      {selectedNotification && (
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+          onClick={() => setSelectedNotification(null)}
+        >
+          <div
+            className="bg-neutral-900 border border-neutral-800 rounded-lg p-6 max-w-md w-full"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-4 mb-4">
+              <div
+                className={`p-3 rounded-lg ${getNotificationColor(
+                  selectedNotification.type
+                )}`}
+              >
+                {getNotificationIcon(selectedNotification.type)}
+              </div>
+              <div className="flex-1">
+                <h2 className="text-lg font-semibold text-neutral-100 mb-1">
+                  {selectedNotification.title}
+                </h2>
+                <p className="text-sm text-neutral-400">
+                  {selectedNotification.message}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              {selectedNotification.type === "partnership_request_incoming" &&
+                selectedNotification.related_id && (
+                  <>
+                    <button
+                      onClick={() =>
+                        handleAcceptPartnership(
+                          selectedNotification.id,
+                          selectedNotification.related_id!
+                        )
+                      }
+                      disabled={processingAction === selectedNotification.id}
+                      className="btn btn-primary flex-1"
+                    >
+                      {processingAction === selectedNotification.id
+                        ? "Accepting..."
+                        : "Accept Partnership"}
+                    </button>
+                    <button
+                      onClick={() =>
+                        handleRejectPartnership(
+                          selectedNotification.id,
+                          selectedNotification.related_id!
+                        )
+                      }
+                      disabled={processingAction === selectedNotification.id}
+                      className="btn btn-outline flex-1"
+                    >
+                      Reject
+                    </button>
+                  </>
+                )}
+
+              {selectedNotification.type === "partnership_request_outgoing" &&
+                selectedNotification.related_id && (
+                  <>
+                    <button
+                      onClick={() =>
+                        handleCancelRequest(
+                          selectedNotification.id,
+                          selectedNotification.related_id!
+                        )
+                      }
+                      disabled={processingAction === selectedNotification.id}
+                      className="btn btn-outline flex-1 text-red-400 border-red-500/20 hover:bg-red-500/10"
+                    >
+                      {processingAction === selectedNotification.id
+                        ? "Canceling..."
+                        : "Cancel Request"}
+                    </button>
+                    <button
+                      onClick={() => setSelectedNotification(null)}
+                      className="btn btn-outline flex-1"
+                    >
+                      Close
+                    </button>
+                  </>
+                )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
