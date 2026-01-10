@@ -12,6 +12,8 @@ interface Notification {
   message: string;
   is_read: boolean;
   action_url: string | null;
+  related_id: number | null;
+  related_type: string | null;
   created_at: string;
 }
 
@@ -33,6 +35,7 @@ export default function NotificationsClient({
   const router = useRouter();
   const [notifications, setNotifications] = useState(initialNotifications);
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
+  const [processingAction, setProcessingAction] = useState<number | null>(null);
 
   const handleMarkAsRead = async (notificationId: number) => {
     const response = await fetch(`/api/notifications/${notificationId}/read`, {
@@ -49,7 +52,108 @@ export default function NotificationsClient({
     }
   };
 
+  const handleAcceptPartnership = async (
+    notificationId: number,
+    partnershipId: number,
+    e: React.MouseEvent
+  ) => {
+    e.stopPropagation();
+    setProcessingAction(notificationId);
+
+    try {
+      const response = await fetch(`/api/partners/${partnershipId}/accept`, {
+        method: "POST",
+      });
+
+      if (response.ok) {
+        // Mark notification as read and remove from list
+        await handleMarkAsRead(notificationId);
+        router.refresh();
+      } else {
+        const data = await response.json();
+        alert(data.error || "Failed to accept partnership");
+      }
+    } catch (error) {
+      console.error("Error accepting partnership:", error);
+      alert("An error occurred");
+    } finally {
+      setProcessingAction(null);
+    }
+  };
+
+  const handleRejectPartnership = async (
+    notificationId: number,
+    partnershipId: number,
+    e: React.MouseEvent
+  ) => {
+    e.stopPropagation();
+    setProcessingAction(notificationId);
+
+    try {
+      const response = await fetch(`/api/partners/${partnershipId}/reject`, {
+        method: "POST",
+      });
+
+      if (response.ok) {
+        // Mark notification as read and remove from list
+        await handleMarkAsRead(notificationId);
+        setNotifications((prev) =>
+          prev.filter((n) => n.id !== notificationId)
+        );
+      } else {
+        const data = await response.json();
+        alert(data.error || "Failed to reject partnership");
+      }
+    } catch (error) {
+      console.error("Error rejecting partnership:", error);
+      alert("An error occurred");
+    } finally {
+      setProcessingAction(null);
+    }
+  };
+
+  const handleCancelRequest = async (
+    notificationId: number,
+    partnershipId: number,
+    e: React.MouseEvent
+  ) => {
+    e.stopPropagation();
+    setProcessingAction(notificationId);
+
+    try {
+      const response = await fetch(`/api/partners/${partnershipId}/cancel`, {
+        method: "POST",
+      });
+
+      if (response.ok) {
+        // Remove notification from list
+        setNotifications((prev) =>
+          prev.filter((n) => n.id !== notificationId)
+        );
+        if (!notifications.find((n) => n.id === notificationId)?.is_read) {
+          setUnreadCount((prev) => Math.max(0, prev - 1));
+        }
+      } else {
+        const data = await response.json();
+        alert(data.error || "Failed to cancel request");
+      }
+    } catch (error) {
+      console.error("Error canceling request:", error);
+      alert("An error occurred");
+    } finally {
+      setProcessingAction(null);
+    }
+  };
+
   const handleNotificationClick = async (notification: Notification) => {
+    // Don't navigate if it's an actionable notification
+    if (notification.type === "partnership_request_incoming" || notification.type === "partnership_request_outgoing") {
+      if (!notification.is_read) {
+        await handleMarkAsRead(notification.id);
+      }
+      return;
+    }
+
     if (!notification.is_read) {
       await handleMarkAsRead(notification.id);
     }
@@ -61,7 +165,9 @@ export default function NotificationsClient({
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
-      case "partnership_request":
+      case "partnership_request_incoming":
+      case "partnership_request_outgoing":
+      case "partnership_accepted":
         return (
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -121,7 +227,9 @@ export default function NotificationsClient({
 
   const getNotificationColor = (type: string) => {
     switch (type) {
-      case "partnership_request":
+      case "partnership_request_incoming":
+      case "partnership_request_outgoing":
+      case "partnership_accepted":
         return "text-primary-400 bg-primary-500/10";
       case "task_completed":
         return "text-secondary-400 bg-secondary-500/10";
@@ -201,13 +309,12 @@ export default function NotificationsClient({
         ) : (
           <div className="space-y-2">
             {notifications.map((notification) => (
-              <button
+              <div
                 key={notification.id}
-                onClick={() => handleNotificationClick(notification)}
                 className={`w-full text-left p-4 rounded-lg border transition-colors ${
                   notification.is_read
-                    ? "bg-neutral-900/30 border-neutral-800/30 hover:border-neutral-700/50"
-                    : "bg-primary-500/5 border-primary-500/20 hover:border-primary-500/30"
+                    ? "bg-neutral-900/30 border-neutral-800/30"
+                    : "bg-primary-500/5 border-primary-500/20"
                 }`}
               >
                 <div className="flex items-start gap-4">
@@ -235,9 +342,65 @@ export default function NotificationsClient({
                         addSuffix: true,
                       })}
                     </p>
+
+                    {/* Action Buttons */}
+                    {notification.type === "partnership_request_incoming" &&
+                      notification.related_id && (
+                        <div className="flex gap-2 mt-3">
+                          <button
+                            onClick={(e) =>
+                              handleAcceptPartnership(
+                                notification.id,
+                                notification.related_id!,
+                                e
+                              )
+                            }
+                            disabled={processingAction === notification.id}
+                            className="btn btn-primary btn-sm"
+                          >
+                            {processingAction === notification.id
+                              ? "Accepting..."
+                              : "Accept"}
+                          </button>
+                          <button
+                            onClick={(e) =>
+                              handleRejectPartnership(
+                                notification.id,
+                                notification.related_id!,
+                                e
+                              )
+                            }
+                            disabled={processingAction === notification.id}
+                            className="btn btn-outline btn-sm"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+
+                    {notification.type === "partnership_request_outgoing" &&
+                      notification.related_id && (
+                        <div className="flex gap-2 mt-3">
+                          <button
+                            onClick={(e) =>
+                              handleCancelRequest(
+                                notification.id,
+                                notification.related_id!,
+                                e
+                              )
+                            }
+                            disabled={processingAction === notification.id}
+                            className="btn btn-outline btn-sm text-red-400 border-red-500/20 hover:bg-red-500/10"
+                          >
+                            {processingAction === notification.id
+                              ? "Canceling..."
+                              : "Cancel Request"}
+                          </button>
+                        </div>
+                      )}
                   </div>
                 </div>
-              </button>
+              </div>
             ))}
           </div>
         )}

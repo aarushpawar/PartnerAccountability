@@ -12,6 +12,7 @@ export default function AddPartnerForm({
   const [username, setUsername] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,6 +20,7 @@ export default function AddPartnerForm({
 
     setLoading(true);
     setError("");
+    setSuccess("");
 
     try {
       // First, find the user by username
@@ -43,15 +45,24 @@ export default function AddPartnerForm({
         }),
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        const data = await response.json();
         setError(data.error || "Failed to add partner");
         setLoading(false);
         return;
       }
 
-      router.refresh();
+      // Show success message
+      setSuccess(data.message || "Partnership request sent successfully!");
       setUsername("");
+      setLoading(false);
+
+      // Refresh the page after a short delay to show the success message
+      setTimeout(() => {
+        router.refresh();
+        setSuccess("");
+      }, 2000);
     } catch (err) {
       setError("An error occurred");
       setLoading(false);
@@ -66,6 +77,15 @@ export default function AddPartnerForm({
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span>{error}</span>
+        </div>
+      )}
+
+      {success && (
+        <div className="p-4 rounded-lg bg-secondary-500/10 border border-secondary-500/20 text-secondary-400 flex items-center gap-2">
+          <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>{success}</span>
         </div>
       )}
 
@@ -88,7 +108,7 @@ export default function AddPartnerForm({
         disabled={loading || !username.trim()}
         className="btn btn-primary"
       >
-        {loading ? "Adding..." : "Add Partner"}
+        {loading ? "Sending..." : "Send Partnership Request"}
       </button>
     </form>
   );

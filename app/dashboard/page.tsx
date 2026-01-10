@@ -6,6 +6,7 @@ import {
   getUserHabits,
   getPartnerships,
   getUserById,
+  getUnreadNotificationCount,
 } from "@/lib/db";
 import DashboardClient from "./DashboardClient";
 
@@ -68,6 +69,9 @@ export default async function DashboardPage() {
   const pointsChartData: Array<{ date: string; [key: string]: number | string }> = [];
   const violationsData: Array<{ date: string; count: number }> = [];
 
+  // Get unread notification count
+  const unreadCount = getUnreadNotificationCount(session.id);
+
   return (
     <DashboardClient
       session={session}
@@ -79,6 +83,7 @@ export default async function DashboardPage() {
       violationsData={violationsData}
       completedTasksCount={allTasks.filter((t) => t.completed).length}
       pendingTasksCount={pendingTasks.length}
+      unreadCount={unreadCount}
     />
   );
 }

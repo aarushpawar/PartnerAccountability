@@ -38,7 +38,7 @@ export async function POST(
     // Notify the requester
     createNotification({
       user_id: partnership.user_id_1,
-      type: 'partnership_request',
+      type: 'partnership_accepted',
       title: 'Partnership Accepted',
       message: `${session.username} accepted your partnership request`,
       related_id: partnershipId,
