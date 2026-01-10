@@ -15,6 +15,7 @@ interface Notification {
   related_id: number | null;
   related_type: string | null;
   created_at: string;
+  partnership_status?: string | null;
 }
 
 interface NotificationsClientProps {
@@ -157,8 +158,12 @@ export default function NotificationsClient({
   };
 
   const handleNotificationClick = async (notification: Notification) => {
-    // Open modal for actionable notifications
-    if (notification.type === "partnership_request_incoming" || notification.type === "partnership_request_outgoing") {
+    // Open modal for actionable notifications (only if still pending)
+    if (
+      (notification.type === "partnership_request_incoming" ||
+       notification.type === "partnership_request_outgoing") &&
+      notification.partnership_status === "pending"
+    ) {
       setSelectedNotification(notification);
       if (!notification.is_read) {
         await handleMarkAsRead(notification.id);
@@ -357,9 +362,10 @@ export default function NotificationsClient({
                     </p>
                   </div>
 
-                  {/* Quick Action Icons */}
+                  {/* Quick Action Icons - only show if partnership is still pending */}
                   {notification.type === "partnership_request_incoming" &&
-                    notification.related_id && (
+                    notification.related_id &&
+                    notification.partnership_status === "pending" && (
                       <div className="flex gap-1 flex-shrink-0">
                         <button
                           onClick={(e) =>
@@ -396,8 +402,16 @@ export default function NotificationsClient({
                       </div>
                     )}
 
+                  {notification.type === "partnership_request_incoming" &&
+                    notification.partnership_status === "accepted" && (
+                      <span className="text-xs text-green-400 bg-green-500/10 px-2 py-1 rounded border border-green-500/20 flex-shrink-0">
+                        Accepted
+                      </span>
+                    )}
+
                   {notification.type === "partnership_request_outgoing" &&
-                    notification.related_id && (
+                    notification.related_id &&
+                    notification.partnership_status === "pending" && (
                       <button
                         onClick={(e) =>
                           handleCancelRequest(
@@ -414,6 +428,13 @@ export default function NotificationsClient({
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                         </svg>
                       </button>
+                    )}
+
+                  {notification.type === "partnership_request_outgoing" &&
+                    notification.partnership_status === "accepted" && (
+                      <span className="text-xs text-green-400 bg-green-500/10 px-2 py-1 rounded border border-green-500/20 flex-shrink-0">
+                        Accepted
+                      </span>
                     )}
                 </div>
               </button>
@@ -452,7 +473,8 @@ export default function NotificationsClient({
 
             <div className="flex gap-3 mt-6">
               {selectedNotification.type === "partnership_request_incoming" &&
-                selectedNotification.related_id && (
+                selectedNotification.related_id &&
+                selectedNotification.partnership_status === "pending" && (
                   <>
                     <button
                       onClick={() =>
@@ -483,8 +505,24 @@ export default function NotificationsClient({
                   </>
                 )}
 
+              {selectedNotification.type === "partnership_request_incoming" &&
+                selectedNotification.partnership_status === "accepted" && (
+                  <div className="w-full text-center">
+                    <p className="text-sm text-green-400 bg-green-500/10 px-4 py-3 rounded border border-green-500/20">
+                      ✓ Partnership already accepted
+                    </p>
+                    <button
+                      onClick={() => setSelectedNotification(null)}
+                      className="btn btn-outline w-full mt-3"
+                    >
+                      Close
+                    </button>
+                  </div>
+                )}
+
               {selectedNotification.type === "partnership_request_outgoing" &&
-                selectedNotification.related_id && (
+                selectedNotification.related_id &&
+                selectedNotification.partnership_status === "pending" && (
                   <>
                     <button
                       onClick={() =>
@@ -507,6 +545,21 @@ export default function NotificationsClient({
                       Close
                     </button>
                   </>
+                )}
+
+              {selectedNotification.type === "partnership_request_outgoing" &&
+                selectedNotification.partnership_status === "accepted" && (
+                  <div className="w-full text-center">
+                    <p className="text-sm text-green-400 bg-green-500/10 px-4 py-3 rounded border border-green-500/20">
+                      ✓ Partnership already accepted
+                    </p>
+                    <button
+                      onClick={() => setSelectedNotification(null)}
+                      className="btn btn-outline w-full mt-3"
+                    >
+                      Close
+                    </button>
+                  </div>
                 )}
             </div>
           </div>

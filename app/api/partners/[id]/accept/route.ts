@@ -35,12 +35,25 @@ export async function POST(
     // Accept the partnership (this also initializes points)
     acceptPartnership(partnershipId);
 
-    // Notify the requester
+    const requester = getUserById(partnership.user_id_1);
+
+    // Notify the requester that their request was accepted
     createNotification({
       user_id: partnership.user_id_1,
       type: 'partnership_accepted',
       title: 'Partnership Accepted',
       message: `${session.username} accepted your partnership request`,
+      related_id: partnershipId,
+      related_type: 'partnership',
+      action_url: '/partners'
+    });
+
+    // Notify the accepter that they now have a new partner
+    createNotification({
+      user_id: session.id,
+      type: 'partnership_accepted',
+      title: 'New Partnership',
+      message: `You are now partners with ${requester?.username || 'a user'}`,
       related_id: partnershipId,
       related_type: 'partnership',
       action_url: '/partners'
