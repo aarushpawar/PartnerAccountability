@@ -11,6 +11,7 @@ import HabitWidget from "./widgets/HabitWidget";
 import PointsChart from "./widgets/PointsChart";
 import CompletionChart from "./widgets/CompletionChart";
 import HabitHeatmap from "./widgets/HabitHeatmap";
+import AccountSwitcher from "./AccountSwitcher";
 
 interface DashboardClientProps {
   session: {
@@ -18,6 +19,11 @@ interface DashboardClientProps {
     username: string;
     email: string;
   };
+  accounts: Array<{
+    userId: number;
+    username: string;
+    email: string;
+  }>;
   partnerships: Array<{
     id: number;
     partner: {
@@ -59,6 +65,7 @@ interface DashboardClientProps {
 
 export default function DashboardClient({
   session,
+  accounts,
   partnerships,
   tasks: initialTasks,
   habits,
@@ -169,14 +176,7 @@ export default function DashboardClient({
                   </span>
                 )}
               </Link>
-              <form action="/api/auth/logout" method="POST">
-                <button
-                  type="submit"
-                  className="text-sm text-neutral-400 hover:text-neutral-200 font-medium transition-colors"
-                >
-                  Logout
-                </button>
-              </form>
+              <AccountSwitcher currentUser={session} accounts={accounts} />
             </div>
           </div>
         </div>

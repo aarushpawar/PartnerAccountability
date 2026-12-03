@@ -10,12 +10,19 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isAddAccountMode, setIsAddAccountMode] = useState(false);
 
   // Load saved identifier from localStorage on mount
   useEffect(() => {
     const savedIdentifier = localStorage.getItem("login_identifier");
     if (savedIdentifier) {
       setIdentifier(savedIdentifier);
+    }
+
+    // Check if we're in "add account" mode
+    const addAccountMode = localStorage.getItem("add_account_mode");
+    if (addAccountMode === "true") {
+      setIsAddAccountMode(true);
     }
   }, []);
 
@@ -44,6 +51,7 @@ export default function LoginPage() {
       localStorage.removeItem("login_email");
       localStorage.removeItem("signup_email");
       localStorage.removeItem("signup_username");
+      localStorage.removeItem("add_account_mode");
 
       router.push("/dashboard");
       router.refresh();
@@ -77,10 +85,12 @@ export default function LoginPage() {
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-neutral-100 mb-1">
-            Welcome back
+            {isAddAccountMode ? "Add Another Account" : "Welcome back"}
           </h1>
           <p className="text-neutral-500 text-sm">
-            Log in to continue
+            {isAddAccountMode
+              ? "Log in to add this account to your device"
+              : "Log in to continue"}
           </p>
         </div>
 

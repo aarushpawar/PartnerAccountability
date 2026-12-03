@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { getSession, getAllSessions } from "@/lib/auth";
 import {
   getAllUserPartnershipPoints,
   getTasks,
@@ -16,6 +16,9 @@ export default async function DashboardPage() {
   if (!session) {
     redirect("/auth/login");
   }
+
+  // Get all logged-in accounts for account switcher
+  const allAccounts = await getAllSessions();
 
   // Fetch all partnerships with points data
   const partnerships = getPartnerships(session.id);
@@ -75,6 +78,7 @@ export default async function DashboardPage() {
   return (
     <DashboardClient
       session={session}
+      accounts={allAccounts}
       partnerships={enrichedPartnerships}
       tasks={pendingTasks}
       habits={myHabits}
