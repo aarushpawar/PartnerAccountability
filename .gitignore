@@ -60,3 +60,13 @@ Desktop.ini
 # Plan files (Claude)
 .claude/
 alpaca_config.json
+
+# Local caches and isolated demo/test databases
+.npm-cache/
+.local/
+.env.*
+!.env.example
+
+# Optional Python screenshot tooling
+__pycache__/
+.venv/

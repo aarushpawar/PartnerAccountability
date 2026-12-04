@@ -1,0 +1,11 @@
+{
+  "source": "Synthetic demo created through the running production HTTP API",
+  "users": 2,
+  "acceptedPartnerships": 1,
+  "completedTasks": 2,
+  "pendingTasks": 1,
+  "pointsEarned": 40,
+  "violationPoints": 5,
+  "rewardPoints": 25,
+  "remainingPoints": 10
+}
