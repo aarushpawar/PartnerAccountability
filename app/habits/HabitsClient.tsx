@@ -7,7 +7,7 @@ import Link from "next/link";
 interface Habit {
   id: number;
   title: string;
-  description: string | null;
+  description?: string | null;
   points_penalty: number;
   user_id: number;
   is_active: boolean;
@@ -24,6 +24,7 @@ interface HabitsClientProps {
     habit: Habit;
     ownerName: string;
     ownerId: number;
+    partnershipId: number;
   }>;
 }
 
@@ -35,9 +36,7 @@ export default function HabitsClient({
   const router = useRouter();
   const [markingViolation, setMarkingViolation] = useState<number | null>(null);
 
-  const handleMarkViolation = async (habitId: number, ownerId: number) => {
-    // For now, we'll use the first partnership with this owner
-    // In a more complete implementation, we'd ask which partnership to use
+  const handleMarkViolation = async (habitId: number, partnershipId: number) => {
     setMarkingViolation(habitId);
 
     try {
@@ -45,7 +44,7 @@ export default function HabitsClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          partnershipId: 1, // TODO: Get actual partnership ID
+          partnershipId,
           notes: "",
         }),
       });
@@ -236,7 +235,7 @@ export default function HabitsClient({
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {partnerHabits.map(({ habit, ownerName, ownerId }) => (
+                    {partnerHabits.map(({ habit, ownerName, partnershipId }) => (
                       <div
                         key={habit.id}
                         className="p-4 rounded-lg bg-neutral-900/30 border border-neutral-800/30"
@@ -264,7 +263,7 @@ export default function HabitsClient({
                           </div>
                           <button
                             onClick={() =>
-                              handleMarkViolation(habit.id, ownerId)
+                              handleMarkViolation(habit.id, partnershipId)
                             }
                             disabled={markingViolation === habit.id}
                             className="p-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors disabled:opacity-50"

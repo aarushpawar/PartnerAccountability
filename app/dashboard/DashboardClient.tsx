@@ -42,6 +42,7 @@ interface DashboardClientProps {
     created_by: number;
     assigned_to: number;
     completed: boolean;
+    requires_photo?: boolean;
     partnership_id: number;
   }>;
   habits: Array<{
@@ -80,10 +81,13 @@ export default function DashboardClient({
   const [tasks, setTasks] = useState(initialTasks);
 
   const handleTaskComplete = async (taskId: number) => {
+    const task = tasks.find(task => task.id === taskId);
+    const photoProof = task?.requires_photo ? window.prompt('Photo proof URL (https://...)') : undefined;
+    if (task?.requires_photo && !photoProof) return;
     const response = await fetch(`/api/tasks/${taskId}/complete`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
+      body: JSON.stringify({ photoProof }),
     });
 
     if (response.ok) {
@@ -96,31 +100,7 @@ export default function DashboardClient({
   };
 
   const handleMarkViolation = async (habitId: number) => {
-    const habit = habits.find((h) => h.id === habitId);
-    if (!habit) return;
-
-    // Find a partnership to associate with this violation
-    const partnership = partnerships[0];
-    if (!partnership) {
-      alert("No partnerships found");
-      return;
-    }
-
-    const response = await fetch(`/api/habits/${habitId}/violate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        partnershipId: partnership.id,
-        notes: "",
-      }),
-    });
-
-    if (response.ok) {
-      router.refresh();
-    } else {
-      const data = await response.json();
-      alert(data.error || "Failed to mark violation");
-    }
+    router.push('/habits');
   };
 
   const activeParnerships = partnerships.filter((p) => p.status === "accepted");

@@ -67,7 +67,7 @@ export default function HabitWidget({
             onClick={() => handleMarkViolation(habit.id)}
             disabled={marking === habit.id}
             className="ml-3 p-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            title="Mark violation"
+            title="View habits and partner violations"
           >
             {marking === habit.id ? (
               <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getPartnershipBetweenUsers, getUserById, getMessages } from "@/lib/db";
+import { getPartnershipById, getUserById, getMessages } from "@/lib/db";
 import Link from "next/link";
 import MessageList from "./MessageList";
 
@@ -17,13 +17,14 @@ export default async function MessagesPage({
   const { partnershipId } = await params;
   const partnershipIdNum = parseInt(partnershipId);
 
-  // Verify partnership exists and user is part of it
-  // For now, we'll just fetch messages - in production you'd validate the partnership
+  const partnership = getPartnershipById(partnershipIdNum);
+  if (!partnership || partnership.status !== 'accepted' ||
+      ![partnership.user_id_1, partnership.user_id_2].includes(session.id)) redirect('/partners');
 
   const messages = getMessages(partnershipIdNum);
 
-  // Get partner info from first message or partnership
-  let partnerName = "Partner";
+  const partnerId = partnership.user_id_1 === session.id ? partnership.user_id_2 : partnership.user_id_1;
+  const partnerName = getUserById(partnerId)?.username || 'Partner';
 
   return (
     <div className="min-h-screen bg-neutral-950">
@@ -42,7 +43,6 @@ export default async function MessagesPage({
             </Link>
             <div className="flex items-center gap-4">
               <span className="text-neutral-400">{session.username}</span>
-              <span className="text-primary-400 font-bold">{session.points} pts</span>
             </div>
           </div>
         </div>
@@ -59,7 +59,7 @@ export default async function MessagesPage({
             </svg>
             Back to Partners
           </Link>
-          <h1 className="text-3xl font-bold text-neutral-100">Messages</h1>
+          <h1 className="text-3xl font-bold text-neutral-100">Messages with {partnerName}</h1>
         </div>
 
         <MessageList

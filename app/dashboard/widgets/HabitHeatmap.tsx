@@ -12,7 +12,7 @@ interface HabitHeatmapProps {
 export default function HabitHeatmap({ violations }: HabitHeatmapProps) {
   // Generate last 12 weeks of dates
   const today = new Date();
-  const startDate = startOfWeek(subDays(today, 84)); // ~12 weeks
+  const startDate = startOfWeek(subDays(today, 77)); // ~12 weeks
 
   // Create a map of violations by date
   const violationMap = new Map<string, number>();

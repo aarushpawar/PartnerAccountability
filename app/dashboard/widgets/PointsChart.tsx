@@ -10,7 +10,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 
 interface PointsChartProps {
   data: Array<{
@@ -49,7 +49,7 @@ export default function PointsChart({ data, partnerships }: PointsChartProps) {
           dataKey="date"
           stroke="#737373"
           tick={{ fill: "#737373", fontSize: 12 }}
-          tickFormatter={(value) => format(new Date(value), "MMM d")}
+          tickFormatter={(value) => format(parseISO(value), "MMM d")}
         />
         <YAxis stroke="#737373" tick={{ fill: "#737373", fontSize: 12 }} />
         <Tooltip
@@ -60,7 +60,7 @@ export default function PointsChart({ data, partnerships }: PointsChartProps) {
           }}
           labelStyle={{ color: "#d4d4d4" }}
           itemStyle={{ color: "#d4d4d4" }}
-          labelFormatter={(value) => format(new Date(value), "MMM d, yyyy")}
+          labelFormatter={(value) => format(parseISO(String(value)), "MMM d, yyyy")}
         />
         <Legend
           wrapperStyle={{ paddingTop: "1rem" }}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { getMessages, createMessage } from "@/lib/db";
+import { getMessages, createMessage, getPartnershipById } from "@/lib/db";
 
 export async function GET(request: NextRequest) {
   const session = await getSession();
@@ -18,7 +18,10 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const messages = getMessages(parseInt(partnershipId));
+  if (!isMember(Number(partnershipId), session.id)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const messages = getMessages(Number(partnershipId));
   return NextResponse.json({ messages });
 }
 
@@ -31,13 +34,16 @@ export async function POST(request: NextRequest) {
   const body = await request.json();
   const { partnershipId, content } = body;
 
-  if (!partnershipId || !content || !content.trim()) {
+  if (!partnershipId || typeof content !== "string" || !content.trim()) {
     return NextResponse.json(
       { error: "Partnership ID and message content are required" },
       { status: 400 }
     );
   }
 
+  if (!isMember(partnershipId, session.id)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
   const messageId = createMessage(partnershipId, session.id, content.trim());
 
   return NextResponse.json(
@@ -48,9 +54,15 @@ export async function POST(request: NextRequest) {
         sender_id: session.id,
         content: content.trim(),
         is_read: false,
-        created_at: Date.now(),
+        created_at: new Date().toISOString(),
       },
     },
     { status: 201 }
   );
+}
+
+function isMember(id: number, userId: number) {
+  const partnership = Number.isSafeInteger(id) ? getPartnershipById(id) : undefined;
+  return partnership?.status === 'accepted' &&
+    [partnership.user_id_1, partnership.user_id_2].includes(userId);
 }

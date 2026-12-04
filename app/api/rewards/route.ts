@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   const body = await request.json();
   const { title, description, points_cost } = body;
 
-  if (!title || !points_cost) {
+  if (typeof title !== "string" || !title.trim() || !Number.isInteger(points_cost) || points_cost <= 0) {
     return NextResponse.json(
       { error: "Title and points cost are required" },
       { status: 400 }

@@ -18,6 +18,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!Number.isInteger(data.points_penalty ?? 5) || (data.points_penalty ?? 5) <= 0) {
+      return NextResponse.json({ error: 'Penalty must be a positive integer' }, { status: 400 });
+    }
     const habitId = createHabit({
       title: data.title,
       description: data.description,

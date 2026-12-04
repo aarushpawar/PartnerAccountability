@@ -128,14 +128,17 @@ export default function AccountSwitcher({ currentUser, accounts }: AccountSwitch
             {/* Account List */}
             <div className="max-h-64 overflow-y-auto">
               {accounts.map((account) => (
-                <button
+                <div
                   key={account.userId}
-                  onClick={() => handleSwitch(account.userId)}
-                  disabled={switching}
                   className={`w-full flex items-center gap-3 p-3 hover:bg-neutral-800/50 transition-colors ${
                     account.userId === currentUser.id ? 'bg-primary-500/10' : ''
                   }`}
                 >
+                  <button
+                    onClick={() => handleSwitch(account.userId)}
+                    disabled={switching}
+                    className="flex flex-1 items-center gap-3 text-left"
+                  >
                   <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center text-white font-semibold">
                     {account.username.charAt(0).toUpperCase()}
                   </div>
@@ -150,6 +153,7 @@ export default function AccountSwitcher({ currentUser, accounts }: AccountSwitch
                     </div>
                     <div className="text-xs text-neutral-500">{account.email}</div>
                   </div>
+                  </button>
                   {account.userId !== currentUser.id && (
                     <button
                       onClick={(e) => handleRemoveAccount(account.userId, e)}
@@ -161,7 +165,7 @@ export default function AccountSwitcher({ currentUser, accounts }: AccountSwitch
                       </svg>
                     </button>
                   )}
-                </button>
+                </div>
               ))}
             </div>
 

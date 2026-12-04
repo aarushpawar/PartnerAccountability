@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import path from 'path';
 import bcrypt from 'bcryptjs';
 
-const dbPath = path.join(process.cwd(), 'data.db');
+const dbPath = process.env.DATABASE_PATH || path.join(process.cwd(), 'data.db');
 const db = new Database(dbPath);
 
 // Initialize database schema
@@ -14,6 +14,12 @@ function initDb() {
       email TEXT UNIQUE NOT NULL,
       password TEXT NOT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at INTEGER NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS partnerships (
@@ -808,13 +814,44 @@ export function createMessage(partnershipId: number, senderId: number, content: 
   return result.lastInsertRowid;
 }
 
-export function getMessages(partnershipId: number) {
+export interface Message {
+  id: number;
+  partnership_id: number;
+  sender_id: number;
+  content: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export function getMessages(partnershipId: number): Message[] {
   const stmt = db.prepare(`
     SELECT * FROM messages
     WHERE partnership_id = ?
     ORDER BY created_at ASC
   `);
-  return stmt.all(partnershipId);
+  return stmt.all(partnershipId) as Message[];
+}
+
+// Daily point changes and actual violations feed the dashboard without sample data.
+export function getDashboardHistory(userId: number) {
+  const changes = db.prepare(`
+    SELECT date(a.created_at) AS date, a.partnership_id, SUM(a.points_change) AS delta
+    FROM activity_log a JOIN partnerships p ON p.id = a.partnership_id
+    WHERE a.user_id = ? AND p.status = 'accepted'
+    GROUP BY date(a.created_at), a.partnership_id ORDER BY date(a.created_at)
+  `).all(userId) as Array<{ date: string; partnership_id: number; delta: number }>;
+  const totals: Record<string, number> = {};
+  const days = new Map<string, { date: string; [key: string]: number | string }>();
+  for (const row of changes) {
+    const key = `partnership_${row.partnership_id}`;
+    totals[key] = (totals[key] || 0) + row.delta;
+    days.set(row.date, { date: row.date, ...totals });
+  }
+  const violations = db.prepare(`
+    SELECT date(created_at) AS date, COUNT(*) AS count FROM habit_violations
+    WHERE violated_by = ? GROUP BY date(created_at) ORDER BY date(created_at)
+  `).all(userId) as Array<{ date: string; count: number }>;
+  return { points: [...days.values()], violations };
 }
 
 export default db;

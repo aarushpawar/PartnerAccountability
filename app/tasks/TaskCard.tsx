@@ -11,6 +11,7 @@ interface Task {
   deadline?: string;
   status: string;
   completed_at?: string;
+  requires_photo?: boolean;
 }
 
 export default function TaskCard({
@@ -26,12 +27,14 @@ export default function TaskCard({
   const [loading, setLoading] = useState(false);
 
   const handleComplete = async () => {
+    const photoProof = task.requires_photo ? window.prompt('Photo proof URL (https://...)') : undefined;
+    if (task.requires_photo && !photoProof) return;
     setLoading(true);
     try {
       const response = await fetch(`/api/tasks/${task.id}/complete`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ photoProof }),
       });
 
       if (response.ok) {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getHabitById, createHabitViolation, getPartnershipPoints, setPartnershipPoints, getPartnershipBetweenUsers, createNotification, createActivityLog } from '@/lib/db';
+import db, { getHabitById, createHabitViolation, getPartnershipPoints, setPartnershipPoints, getPartnershipBetweenUsers, createNotification, createActivityLog } from '@/lib/db';
 import { getSession } from '@/lib/auth';
 
 export async function POST(
@@ -35,18 +35,20 @@ export async function POST(
       return NextResponse.json({ error: 'Partnership mismatch' }, { status: 400 });
     }
 
+    db.transaction(() => {
+    const currentPoints = getPartnershipPoints(partnershipId, habit.user_id);
+    const deducted = Math.min(currentPoints, habit.points_penalty);
     // Create violation record
     createHabitViolation(
       habitId,
       habit.user_id,  // violated_by is the habit owner
       session.id,     // marked_by is current user (partner)
       partnershipId,
-      habit.points_penalty,
+      deducted,
       notes
     );
 
     // Deduct points from habit owner's balance in this partnership
-    const currentPoints = getPartnershipPoints(partnershipId, habit.user_id);
     const newPoints = Math.max(0, currentPoints - habit.points_penalty);
     setPartnershipPoints(partnershipId, habit.user_id, newPoints);
 
@@ -55,7 +57,7 @@ export async function POST(
       user_id: habit.user_id,
       partnership_id: partnershipId,
       activity_type: 'habit_violation',
-      points_change: -habit.points_penalty,
+      points_change: -deducted,
       related_id: habitId,
       related_type: 'habit',
       description: `Violated "${habit.title}"`
@@ -66,11 +68,13 @@ export async function POST(
       user_id: habit.user_id,
       type: 'habit_violation',
       title: 'Habit Violation',
-      message: `${session.username} marked a violation for "${habit.title}" (-${habit.points_penalty} points)`,
+      message: `${session.username} marked a violation for "${habit.title}" (-${deducted} points)`,
       related_id: habitId,
       related_type: 'habit',
       action_url: '/habits'
     });
+
+    })();
 
     return NextResponse.json({ success: true });
   } catch (error) {

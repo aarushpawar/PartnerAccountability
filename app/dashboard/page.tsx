@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession, getAllSessions } from "@/lib/auth";
 import {
   getAllUserPartnershipPoints,
+  getDashboardHistory,
   getTasks,
   getUserHabits,
   getPartnerships,
@@ -24,6 +25,8 @@ export default async function DashboardPage() {
   const partnerships = getPartnerships(session.id);
   const partnershipPoints = getAllUserPartnershipPoints(session.id);
 
+  const allTasks = getTasks(session.id);
+
   // Enrich partnerships with partner details and points
   const enrichedPartnerships = partnerships.map((partnership) => {
     const isUser1 = partnership.user_id_1 === session.id;
@@ -40,15 +43,14 @@ export default async function DashboardPage() {
         username: partner?.username || "Unknown",
       },
       myPoints: points?.points || 0,
-      tasksCompleted: 0, // Will be calculated from tasks
-      tasksAssigned: 0, // Will be calculated from tasks
+      tasksCompleted: allTasks.filter(t => t.partnership_id === partnership.id && t.assigned_to === session.id && t.status === "completed").length,
+      tasksAssigned: allTasks.filter(t => t.partnership_id === partnership.id && t.assigned_to === session.id).length,
       status: partnership.status,
     };
   });
 
-  // Get all tasks for the user
-  const allTasks = getTasks(session.id);
-  const pendingTasks = allTasks.filter((task) => !task.completed);
+  // Pending tasks include both sent and received assignments.
+  const pendingTasks = allTasks.filter((task) => task.status !== "completed");
 
   // Get all habits (user's own habits)
   const myHabits = getUserHabits(session.id);
@@ -64,13 +66,11 @@ export default async function DashboardPage() {
     totalPartnerships: partnerships.filter((p) => p.status === "accepted")
       .length,
     totalPoints,
-    tasksCompleted: allTasks.filter((t) => t.completed).length,
+    tasksCompleted: allTasks.filter((t) => t.status === "completed").length,
     habitsTracked: myHabits.length,
   };
 
-  // For now, mock some chart data - in production this would come from activity_log
-  const pointsChartData: Array<{ date: string; [key: string]: number | string }> = [];
-  const violationsData: Array<{ date: string; count: number }> = [];
+  const { points: pointsChartData, violations: violationsData } = getDashboardHistory(session.id);
 
   // Get unread notification count
   const unreadCount = getUnreadNotificationCount(session.id);
@@ -80,12 +80,12 @@ export default async function DashboardPage() {
       session={session}
       accounts={allAccounts}
       partnerships={enrichedPartnerships}
-      tasks={pendingTasks}
+      tasks={pendingTasks.map(task => ({ ...task, completed: false }))}
       habits={myHabits}
       stats={statsData}
       pointsChartData={pointsChartData}
       violationsData={violationsData}
-      completedTasksCount={allTasks.filter((t) => t.completed).length}
+      completedTasksCount={allTasks.filter((t) => t.status === "completed").length}
       pendingTasksCount={pendingTasks.length}
       unreadCount={unreadCount}
     />

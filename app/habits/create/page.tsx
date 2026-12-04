@@ -62,7 +62,6 @@ export default async function CreateHabitPage() {
             </Link>
             <div className="flex items-center gap-4">
               <span className="text-neutral-400">{session.username}</span>
-              <span className="text-primary-400 font-bold">{session.points} pts</span>
             </div>
           </div>
         </div>

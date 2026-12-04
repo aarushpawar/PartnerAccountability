@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (userId1 !== session.id && userId2 !== session.id) {
+    if (userId1 !== session.id || userId1 === userId2) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { completeTask, getTaskById, addPartnershipPoints, createNotification, createActivityLog, getUserById } from '@/lib/db';
+import db, { completeTask, getTaskById, addPartnershipPoints, createNotification, createActivityLog, getUserById } from '@/lib/db';
 import { getSession } from '@/lib/auth';
 
 export async function POST(
@@ -14,6 +14,7 @@ export async function POST(
 
     const { id } = await params;
     const taskId = parseInt(id);
+    const { photoProof } = await request.json();
 
     const task = getTaskById(taskId);
     if (!task) {
@@ -31,9 +32,6 @@ export async function POST(
       );
     }
 
-    const body = await request.json();
-    const { photoProof } = body;
-
     // If task requires photo and no photo provided, return error
     if (task.requires_photo && !photoProof) {
       return NextResponse.json(
@@ -42,6 +40,10 @@ export async function POST(
       );
     }
 
+    if (photoProof && (typeof photoProof !== 'string' || !/^https?:\/\//i.test(photoProof))) {
+      return NextResponse.json({ error: 'Photo proof must be an HTTP(S) URL' }, { status: 400 });
+    }
+    db.transaction(() => {
     // Complete task
     completeTask(taskId, photoProof);
 
@@ -72,6 +74,8 @@ export async function POST(
         action_url: '/tasks'
       });
     }
+
+    })();
 
     return NextResponse.json({ success: true });
   } catch (error) {

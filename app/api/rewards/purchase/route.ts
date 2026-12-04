@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { purchaseReward, getRewardById, getPartnershipBetweenUsers, getPartnershipPoints, setPartnershipPoints, createNotification, createActivityLog } from "@/lib/db";
+import db, { purchaseReward, getRewardById, getPartnershipBetweenUsers, getPartnershipPoints, setPartnershipPoints, createNotification, createActivityLog } from "@/lib/db";
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
 
   // Verify partnership exists and users are partners
   const partnership = getPartnershipBetweenUsers(session.id, reward.user_id);
-  if (!partnership || partnership.id !== partnershipId) {
+  if (!partnership || partnership.status !== "accepted" || partnership.id !== partnershipId) {
     return NextResponse.json({ error: "Invalid partnership" }, { status: 403 });
   }
 
@@ -48,6 +48,7 @@ export async function POST(request: Request) {
     );
   }
 
+  const purchaseId = db.transaction(() => {
   // Process purchase
   const purchase = purchaseReward(
     rewardId,
@@ -83,5 +84,8 @@ export async function POST(request: Request) {
     action_url: '/rewards'
   });
 
-  return NextResponse.json({ purchase }, { status: 201 });
+  return purchase;
+  })();
+
+  return NextResponse.json({ purchase: purchaseId }, { status: 201 });
 }

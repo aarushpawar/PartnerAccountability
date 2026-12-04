@@ -22,6 +22,7 @@ export default async function HabitsPage() {
     habit: any;
     ownerName: string;
     ownerId: number;
+    partnershipId: number;
   }> = [];
 
   partnerships.forEach((partnership) => {
@@ -36,6 +37,7 @@ export default async function HabitsPage() {
           habit,
           ownerName: partner?.username || "Unknown",
           ownerId: partnerId,
+          partnershipId: partnership.id,
         });
       });
     }

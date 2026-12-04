@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createTask } from '@/lib/db';
+import { createTask, getPartnershipById } from '@/lib/db';
 import { getSession } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
@@ -22,10 +22,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const partnership = getPartnershipById(data.partnership_id);
+    if (!partnership || partnership.status !== 'accepted' ||
+        ![partnership.user_id_1, partnership.user_id_2].includes(session.id) ||
+        ![partnership.user_id_1, partnership.user_id_2].includes(data.assigned_to) ||
+        data.assigned_to === session.id) {
+      return NextResponse.json({ error: 'Invalid partnership or assignee' }, { status: 403 });
+    }
+    if (!Number.isInteger(data.points ?? 10) || (data.points ?? 10) <= 0) {
+      return NextResponse.json({ error: 'Points must be a positive integer' }, { status: 400 });
+    }
+
     const taskId = createTask({
       title: data.title,
       description: data.description,
-      points: data.points || 10,
+      points: data.points ?? 10,
       deadline: data.deadline,
       requires_photo: data.requires_photo || false,
       created_by: data.created_by,

@@ -44,7 +44,6 @@ export async function POST(request: NextRequest) {
         id: user.id,
         username: user.username,
         email: user.email,
-        points: user.points,
       },
     });
   } catch (error) {

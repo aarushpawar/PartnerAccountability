@@ -11,9 +11,9 @@ interface Notification {
   title: string;
   message: string;
   is_read: boolean;
-  action_url: string | null;
-  related_id: number | null;
-  related_type: string | null;
+  action_url?: string | null;
+  related_id?: number | null;
+  related_type?: string | null;
   created_at: string;
   partnership_status?: string | null;
 }

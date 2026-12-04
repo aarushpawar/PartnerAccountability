@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { getUserById, getTasks, getPartnershipBetweenUsers } from "@/lib/db";
+import { getUserById, getTasks, getPartnershipPoints, getPartnershipBetweenUsers } from "@/lib/db";
 import Link from "next/link";
 
 export default async function PartnerDetailPage({
@@ -53,7 +53,6 @@ export default async function PartnerDetailPage({
             </Link>
             <div className="flex items-center gap-4">
               <span className="text-neutral-400">{session.username}</span>
-              <span className="text-primary-400 font-bold">{session.points} pts</span>
             </div>
           </div>
         </div>
@@ -75,7 +74,7 @@ export default async function PartnerDetailPage({
             Partnership with {partner.username}
           </h1>
           <p className="text-neutral-400">
-            {partner.username}'s Points: <span className="font-bold text-primary-400">{partner.points}</span>
+            {partner.username}'s Points: <span className="font-bold text-primary-400">{getPartnershipPoints(partnership.id, partner.id)}</span>
           </p>
         </div>
 

@@ -7,7 +7,7 @@ import Link from "next/link";
 interface Reward {
   id: number;
   title: string;
-  description: string | null;
+  description?: string | null;
   points_cost: number;
   user_id: number;
 }
